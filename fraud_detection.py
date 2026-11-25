@@ -14,6 +14,8 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import RobustScaler
+from sklearn.metrics import confusion_matrix
+from sklearn.linear_model import LogisticRegression
 
 DATA_PATH = Path("data") / "creditcard.csv"
 RANDOM_STATE = 42
@@ -57,6 +59,23 @@ def preprocess(df: pd.DataFrame):
 
     return X_train, X_test, y_train, y_test
 
+
+def train_logistic_regression(X_train, y_train) -> LogisticRegression:
+    model = LogisticRegression(
+        class_weight="balanced", max_iter=1000, random_state=RANDOM_STATE
+    )
+    model.fit(X_train, y_train)
+    return model
+def report_catches(name: str, model, X_test, y_test) -> None:
+    y_pred = model.predict(X_test)
+    tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
+
+    print(f"\n=== {name} ===")
+    print(f"Frauds caught   : {tp} of {tp + fn}")
+    print(f"Frauds missed   : {fn}")
+    print(f"False alarms    : {fp:,}")
+
+
 def main() -> None:
     df = load_data(DATA_PATH)
     print(f"Loaded {len(df):,} rows and {df.shape[1]} columns")
@@ -65,6 +84,8 @@ def main() -> None:
     print("\n=== Train/test split ===")
     print(f"Training rows   : {len(X_train):,} (fraud: {y_train.sum()})") # every legit row = 0, so .sum() adds all the 1's (frauds), and the legits don't get any focus
     print(f"Test rows       : {len(X_test):,} (fraud: {y_test.sum()})")
+    lr = train_logistic_regression(X_train, y_train)
+    report_catches("Logistic regression (balanced)", lr, X_test, y_test)
 
 
 if __name__ == "__main__":

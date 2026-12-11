@@ -16,6 +16,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import confusion_matrix
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 
 DATA_PATH = Path("data") / "creditcard.csv"
 RANDOM_STATE = 42
@@ -76,6 +77,17 @@ def report_catches(name: str, model, X_test, y_test) -> None:
     print(f"False alarms    : {fp:,}")
 
 
+def train_random_forest(X_train, y_train) -> RandomForestClassifier:
+    model = RandomForestClassifier(
+        n_estimators=100,
+        class_weight="balanced",
+        n_jobs=-1,
+        random_state=RANDOM_STATE
+    )
+    model.fit(X_train, y_train)
+    return model
+
+
 def main() -> None:
     df = load_data(DATA_PATH)
     print(f"Loaded {len(df):,} rows and {df.shape[1]} columns")
@@ -86,6 +98,8 @@ def main() -> None:
     print(f"Test rows       : {len(X_test):,} (fraud: {y_test.sum()})")
     lr = train_logistic_regression(X_train, y_train)
     report_catches("Logistic regression (balanced)", lr, X_test, y_test)
+    rf = train_random_forest(X_train, y_train)
+    report_catches("Random forest (balanced)", rf, X_test, y_test)
 
 
 if __name__ == "__main__":
